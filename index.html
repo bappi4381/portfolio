@@ -66,7 +66,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,166,90,.55)}70%{box-shadow:0 0 0 12px rgba(242,166,90,0)}100%{box-shadow:0 0 0 0 rgba(242,166,90,0)}}
 
 /* clickable overlays that sit exactly on links drawn inside the 3D screens */
-.hot{position:absolute;inset:0;z-index:3;pointer-events:none}
+.hotlayer{position:absolute;inset:0;z-index:3;pointer-events:none}
 .hl{position:absolute;display:block;pointer-events:auto;background:transparent;border:0;padding:0;margin:0;border-radius:10px;cursor:pointer;transition:background .15s}
 .hl:hover{background:rgba(242,166,90,.16)}
 
@@ -130,7 +130,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .copy:hover{border-color:var(--muted)}
 
 .nogl{height:auto;min-height:100%;overflow:visible}
-.nogl #gl,.nogl .pins,.nogl .vignette,.nogl .scrim,.nogl .nav nav,.nogl .dock,.nogl .hot{display:none}
+.nogl #gl,.nogl .pins,.nogl .vignette,.nogl .scrim,.nogl .nav nav,.nogl .dock,.nogl .hotlayer{display:none}
 .nogl .hero{position:relative;left:auto;top:auto;margin:96px auto 0;padding:0 24px}
 .nogl .panel{position:relative;inset:auto;width:auto;max-width:720px;max-height:none;margin:40px auto;transform:none;visibility:visible;border:1px solid var(--line);border-radius:12px}
 .nogl .pclose{display:none}
@@ -176,7 +176,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
     <button class="pin" type="button" data-go="contact" data-pin="contact" aria-label="Contact"><i></i><span>Contact</span></button>
   </div>
 
-  <div class="hot" id="hot"></div>
+  <div class="hotlayer" id="hot"></div>
 
   <div class="dock" id="dock">
     <div class="pgnav">
@@ -1119,7 +1119,7 @@ function initScene() {
 
   /* ---- picking ---- */
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  let hover = null, px = 0, py = 0, spx = 0, spy = 0;
+  let hover = null, missAt = 0, px = 0, py = 0, spx = 0, spy = 0;
   function aim(e) {
     const r = canvas.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -1138,7 +1138,11 @@ function initScene() {
   canvas.addEventListener('pointermove', e => {
     const r = canvas.getBoundingClientRect();
     px = ((e.clientX - r.left) / r.width) * 2 - 1; py = -((e.clientY - r.top) / r.height) * 2 + 1;
-    if (view === 'home') { hover = pickGo(e); canvas.style.cursor = hover ? 'pointer' : 'default'; }
+    if (view === 'home') {
+      const h1 = pickGo(e);
+      if (h1) { hover = h1; missAt = 0; } else if (hover && !missAt) missAt = performance.now();
+      canvas.style.cursor = (h1 || hover) ? 'pointer' : 'default';
+    }
     else { hover = null; canvas.style.cursor = (view === 'projects' && pickPage(e)) ? 'pointer' : 'default'; }
   });
   canvas.addEventListener('pointerleave', () => { hover = null; px = 0; py = 0; });
@@ -1180,11 +1184,13 @@ function initScene() {
 
     desired(view);
     curT.lerp(tmpT, k);
-    const pk = (RM ? 0 : 1) * (view === 'home' ? 1 : 0.12);
+    if (curT.distanceToSquared(tmpT) < 1e-6) curT.copy(tmpT);
+    const pk = (RM || view !== 'home') ? 0 : 1;
     const wantP = tmpP.clone();
     wantP.x += spx * 0.3 * pk + Math.sin(time * 0.25) * 0.06 * pk;
     wantP.y += spy * 0.15 * pk + Math.cos(time * 0.2) * 0.03 * pk;
     curP.lerp(wantP, k);
+    if (curP.distanceToSquared(wantP) < 1e-6) curP.copy(wantP);
     spx += (px - spx) * Math.min(1, dt * 3); spy += (py - spy) * Math.min(1, dt * 3);
     camera.position.copy(curP); camera.lookAt(curT);
 
@@ -1204,6 +1210,7 @@ function initScene() {
       if (!laptopS.state.active) { laptopS.state.blink = blink; laptopS.redraw(); }
     }
 
+    if (hover && missAt && now - missAt > 160) { hover = null; missAt = 0; }
     const lk = 1 - Math.exp(-dt * 10);
     Object.keys(sections).forEach(n => {
       const g = sections[n].group, tgt = g.userData.baseY + (hover === n ? 0.045 : 0);
@@ -1242,6 +1249,7 @@ function initScene() {
       p.classList.toggle('hot', hover === p.dataset.pin);
     });
 
+    dust.visible = steam.visible = (view === 'home');
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
