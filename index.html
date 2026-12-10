@@ -154,6 +154,7 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 .crow:first-of-type{border-top:0;padding-top:4px}
 .crow .k{grid-column:1/-1;font:500 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .crow .v{font-size:16px;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px}
 .copy{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:6px 12px;font:500 12px var(--f-mono);color:var(--fg)}
 .copy:hover{border-color:var(--muted)}
 
@@ -300,6 +301,9 @@ const CONFIG = {
   ],
   contact: {
     email: 'sajjadulislam.swe@gmail.com',
+    phone: '+8801798714381',
+    phoneText: '+880 1798 714381',
+    whatsapp: 'https://wa.me/8801798714381',
     github: 'https://github.com/bappi4381',
     linkedin: ''
   }
@@ -367,6 +371,7 @@ function buildSections() {
     c.projects.map(g => `<div class="pg"><h3 class="pgroup">${esc(g.group)}</h3>${g.items.map(p => `<article class="proj">${p.image ? `<img class="shot" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" loading="lazy">` : ''}<h3>${esc(p.title)}</h3><div class="tags">${esc(p.tags)}</div><p>${esc(p.text)}</p>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.linkText || 'Open')}</a>` : ''}${p.link2 ? ` <a href="${esc(p.link2)}" target="_blank" rel="noopener">${esc(p.link2Text || 'Open')}</a>` : ''}</article>`).join('')}</div>`).join('');
   const rows = [];
   if (c.contact.email) rows.push(`<div class="crow"><span class="k">Email</span><span class="v">${esc(c.contact.email)}</span><button class="copy" type="button" data-copy="${esc(c.contact.email)}">Copy</button></div>`);
+  if (c.contact.phone) rows.push(`<div class="crow"><span class="k">Phone / WhatsApp</span><span class="v">${esc(c.contact.phoneText || c.contact.phone)}</span><span class="acts"><a href="tel:${esc(c.contact.phone)}">Call</a>${c.contact.whatsapp ? `<a href="${esc(c.contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</span></div>`);
   if (c.contact.github) rows.push(`<div class="crow"><span class="k">GitHub</span><span class="v">${esc(c.contact.github.replace('https://', ''))}</span><a href="${esc(c.contact.github)}" target="_blank" rel="noopener">Open</a></div>`);
   if (c.contact.linkedin) rows.push(`<div class="crow"><span class="k">LinkedIn</span><span class="v">${esc(c.contact.linkedin.replace('https://', ''))}</span><a href="${esc(c.contact.linkedin)}" target="_blank" rel="noopener">Open</a></div>`);
   if (c.cv && c.cv.href) rows.push(`<div class="crow"><span class="k">Resume</span><span class="v">PDF, 2 pages</span><a class="cvlink" download>Download</a></div>`);
@@ -667,25 +672,37 @@ function initScene() {
     g.textAlign = 'center';
     g.fillStyle = '#e8eeeb'; g.font = '700 28px ' + FD; g.fillText('Say hello', 100, 64);
     g.fillStyle = '#9fb0aa'; g.font = '400 12px ' + FB;
-    wrap(g, 'Open to Laravel and AI projects.', 100, 88, 168, 16);
-    rr(g, 16, 128, 168, 92, 10); g.fillStyle = '#10242b'; g.fill(); g.strokeStyle = '#2c4350'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = '#7d8f89'; g.font = '500 9px ' + FM; g.fillText('EMAIL', 100, 148);
-    const em = CONFIG.contact.email, at = em.indexOf('@');
+    wrap(g, 'Open to Laravel and AI projects.', 100, 86, 168, 15);
+    const C = CONFIG.contact, em = C.email, at = em.indexOf('@');
+    rr(g, 16, 108, 168, 112, 10); g.fillStyle = '#10242b'; g.fill(); g.strokeStyle = '#2c4350'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#7d8f89'; g.font = '500 9px ' + FM; g.fillText('EMAIL', 100, 126);
     g.fillStyle = '#e8eeeb'; g.font = '500 12px ' + FM;
-    if (at > 0) { g.fillText(em.slice(0, at), 100, 176); g.fillText(em.slice(at), 100, 196); } else g.fillText(em, 100, 184);
-    let by = 236;
-    const button = (label, fill, region) => {
-      if (by + 44 > 412) return;
-      rr(g, 16, by, 168, 44, 10);
+    if (at > 0) { g.fillText(em.slice(0, at), 100, 144); g.fillText(em.slice(at), 100, 160); } else g.fillText(em, 100, 152);
+    if (C.phone) {
+      g.fillStyle = '#7d8f89'; g.font = '500 9px ' + FM; g.fillText('PHONE / WHATSAPP', 100, 182);
+      g.fillStyle = '#e8eeeb'; g.font = '500 13px ' + FM; g.fillText(C.phoneText || C.phone, 100, 202);
+    }
+    let by = 230;
+    const BH = 38;
+    const box = (label, fill, x, w, y, region) => {
+      rr(g, x, y, w, BH, 10);
       if (fill) { g.fillStyle = ACC; g.fill(); g.fillStyle = '#1a1206'; } else { g.strokeStyle = '#4a6670'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#e8eeeb'; }
-      g.font = '600 14px ' + FB; g.fillText(label, 100, by + 27);
-      region.x = 16; region.y = by; region.w = 168; region.h = 44; s.regions.push(region);
-      by += 54;
+      g.font = '600 13px ' + FB; g.fillText(label, x + w / 2, y + 24);
+      region.x = x; region.y = y; region.w = w; region.h = BH; s.regions.push(region);
     };
-    if (em) button(s.state.copied ? 'Copied' : 'Copy email', true, { type: 'copy', text: em, label: 'Copy email address' });
-    if (CONFIG.contact.github) button('GitHub  ↗', false, { type: 'link', url: CONFIG.contact.github, label: 'Open GitHub profile' });
+    const button = (label, fill, region) => {
+      if (by + BH > 416) return;
+      box(label, fill, 16, 168, by, region); by += BH + 8;
+    };
+    if (C.phone) {
+      box('Call', true, 16, 80, by, { type: 'link', url: 'tel:' + C.phone, label: 'Call ' + (C.phoneText || C.phone) });
+      if (C.whatsapp) box('WhatsApp', false, 104, 80, by, { type: 'link', url: C.whatsapp, label: 'Message on WhatsApp' });
+      by += BH + 8;
+    }
+    if (em) button(s.state.copied ? 'Copied' : 'Copy email', !C.phone, { type: 'copy', text: em, label: 'Copy email address' });
+    if (C.github) button('GitHub  ↗', false, { type: 'link', url: C.github, label: 'Open GitHub profile' });
     if (CONFIG.cv && CONFIG.cv.href) button('Download CV  ↓', false, { type: 'download', url: CONFIG.cv.href, filename: CONFIG.cv.filename, label: 'Download CV' });
-    if (CONFIG.contact.linkedin) button('LinkedIn  ↗', false, { type: 'link', url: CONFIG.contact.linkedin, label: 'Open LinkedIn profile' });
+    if (C.linkedin) button('LinkedIn  ↗', false, { type: 'link', url: C.linkedin, label: 'Open LinkedIn profile' });
   }
 
   const monitorS = Surf(1024, 564, 1.56, (g, s) => { if (s.state.active) drawAbout(g, s); else drawCode(g, s.state.blink !== false); });
