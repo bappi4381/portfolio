@@ -1078,18 +1078,52 @@ function initScene() {
   const leftBlock = new THREE.Mesh(blockGeo, edgeM); leftBlock.position.set(-BK.pw / 2, BK.base, 0); leftBlock.castShadow = true;
   bookRoot.add(rightBlock, leftBlock);
 
-  const pageGeoF = new THREE.PlaneGeometry(BK.pw, BK.ph).rotateX(-Math.PI / 2).translate(BK.pw / 2, 0, 0);
-  const pageGeoB = new THREE.PlaneGeometry(BK.pw, BK.ph).rotateX(Math.PI / 2).rotateY(Math.PI).translate(BK.pw / 2, 0, 0);
-  const pageMat = surf => new THREE.MeshBasicMaterial({ map: surf.t, toneMapped: false });
+  /* each leaf is a strip of SEG segments so it can bend while it turns */
+  const SEG = 24, DS = BK.pw / SEG, BEND = 0.78;
+  function leafGeo(back) {
+    const g = new THREE.PlaneGeometry(BK.pw, BK.ph, SEG, 1);
+    if (back) g.rotateX(Math.PI / 2).rotateY(Math.PI); else g.rotateX(-Math.PI / 2);
+    g.translate(BK.pw / 2, 0, 0);
+    const pos = g.attributes.position, n = pos.count, idx = new Uint8Array(n);
+    for (let v = 0; v < n; v++) idx[v] = Math.max(0, Math.min(SEG, Math.round(pos.getX(v) / DS)));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    g.userData.idx = idx; g.userData.baseZ = Float32Array.from({ length: n }, (_, v) => pos.getZ(v));
+    return g;
+  }
+  const pageMat = surf => new THREE.MeshBasicMaterial({ map: surf.t, toneMapped: false, vertexColors: true });
   const leafG = [], fronts = [], backs = [];
   for (let k = 0; k < L; k++) {
     const g = new THREE.Group(); g.position.set(0, BK.yp, 0);
     const off = BK.T / 2 - BK.T * (k + 0.5) / L;
-    const fm = new THREE.Mesh(pageGeoF, pageMat(pageS[2 * k])); fm.position.y = off + 0.0007;
-    const bm = new THREE.Mesh(pageGeoB, pageMat(pageS[2 * k + 1])); bm.position.y = off - 0.0007;
+    const fm = new THREE.Mesh(leafGeo(false), pageMat(pageS[2 * k])); fm.position.y = off + 0.0007;
+    const bm = new THREE.Mesh(leafGeo(true), pageMat(pageS[2 * k + 1])); bm.position.y = off - 0.0007;
+    fm.frustumCulled = bm.frustumCulled = false;
     g.add(fm, bm); bookRoot.add(g);
     leafG.push(g); fronts.push(fm); backs.push(bm);
   }
+  const cx = new Float32Array(SEG + 1), cy = new Float32Array(SEG + 1), cphi = new Float32Array(SEG + 1);
+  function bendLeaf(k, a) {
+    const sa = Math.sin(a), ca = Math.cos(a);
+    let X = 0, Y = 0; cx[0] = 0; cy[0] = 0; cphi[0] = a;
+    for (let i = 1; i <= SEG; i++) {
+      const mid = a - BEND * sa * Math.pow((i - 0.5) / SEG, 1.5);
+      X += DS * Math.cos(mid); Y += DS * Math.sin(mid);
+      cx[i] = X; cy[i] = Y; cphi[i] = a - BEND * sa * Math.pow(i / SEG, 1.5);
+    }
+    [[fronts[k], 1], [backs[k], -1]].forEach(function (pr) {
+      const m = pr[0], sgn = pr[1], geo = m.geometry, pos = geo.attributes.position, col = geo.attributes.color;
+      const idx = geo.userData.idx, bz = geo.userData.baseZ, o = m.position.y;
+      for (let v = 0; v < idx.length; v++) {
+        const i = idx[v], ph = cphi[i], nx = -Math.sin(ph), ny = Math.cos(ph);
+        const px = cx[i] + nx * o, py = cy[i] + ny * o;
+        pos.setXYZ(v, px * ca + py * sa, -px * sa + py * ca - o, bz[v]);
+        const sh = 0.58 + 0.42 * Math.max(0, sgn * ny);
+        col.setXYZ(v, sh, sh, sh);
+      }
+      pos.needsUpdate = true; col.needsUpdate = true;
+    });
+  }
+  const leafBent = new Array(L).fill(false);
   register('projects', bookRoot, [BK.x0 + BK.pw / 2, 1.0, BK.z0]);
   const frontWorld = k => (rx, ry) => { fronts[k].updateWorldMatrix(true, false); return fronts[k].localToWorld(new THREE.Vector3(rx / PW * BK.pw, 0, (ry / PH - 0.5) * BK.ph)); };
   const backWorld = k => (rx, ry) => { backs[k].updateWorldMatrix(true, false); return backs[k].localToWorld(new THREE.Vector3(BK.pw * (1 - rx / PW), 0, (ry / PH - 0.5) * BK.ph)); };
@@ -1122,8 +1156,10 @@ function initScene() {
     coverG.rotation.z = coverT.a; spine.visible = coverT.a < 0.3;
     let Rn = 0;
     for (let k = 0; k < L; k++) {
-      if (stepT(leafT[k], dt)) any = true;
+      const mv = stepT(leafT[k], dt);
+      if (mv) any = true;
       leafG[k].rotation.z = leafT[k].a;
+      if (mv || leafBent[k]) { bendLeaf(k, leafT[k].a); leafBent[k] = mv; }
       if (leafT[k].a < Math.PI / 2) Rn++;
     }
     setBlock(rightBlock, Rn); setBlock(leftBlock, L - Rn);
@@ -1143,7 +1179,7 @@ function initScene() {
     if (view !== 'projects') return;
     const ns = Math.max(0, Math.min(L - 1, spread + d));
     if (ns === spread) return;
-    spread = ns; applyBookState(0.75); setOverlays([]); updateDock();
+    spread = ns; applyBookState(1.0); setOverlays([]); updateDock();
   };
 
   /* ---- clickable overlays that sit on links drawn inside the 3D screens ---- */
