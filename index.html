@@ -37,6 +37,7 @@ button{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:6px 0;cursor:pointer;font:600 15px var(--f-display);letter-spacing:-.01em}
 .brand .mono{flex:none;width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 12px var(--f-display);letter-spacing:.02em}
 .brand,.nav nav button,.pin,.btn,.dock button{-webkit-user-select:none;user-select:none}
+.nav::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-22px;background:linear-gradient(180deg,rgba(14,18,21,.86),rgba(14,18,21,0));z-index:-1;pointer-events:none}
 .nav nav{display:flex;gap:2px}
 .modebtn{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:rgba(21,27,31,.7);color:var(--fg);cursor:pointer;transition:border-color .2s,background .2s}
 .modebtn:hover{border-color:var(--muted)}
@@ -119,13 +120,23 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 .pclose:hover{color:var(--fg);border-color:var(--muted)}
 .pbody{overflow-y:auto;min-height:0;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .pbody:focus{outline:none}
+@media(min-width:760px) and (max-width:1100px) and (min-aspect-ratio:23/20){
+  .hero .btn{padding:10px 14px;font-size:13px}
+  .hero{width:min(340px,calc(100% - 48px))}
+  .hero h1{font-size:clamp(38px,5.6vw,56px)}
+  .hero p{font-size:15px}
+  .stats{gap:10px 20px;margin-top:22px;padding-top:16px}
+  .stat b{font-size:24px}
+  .hint{display:none}
+}
 @media(max-width:759px){
   .hero{top:62px;width:calc(100% - 48px)}
+  .stats{display:none}
+  .hero .actions{gap:8px}
+  .hero .btn{padding:10px 13px;font-size:13px}
   .hero h1{font-size:clamp(36px,11vw,56px)}
   .hero p{font-size:15px;margin-bottom:16px}
   .hint{display:none}
-  .stats{margin-top:20px;padding-top:14px;gap:10px 22px}
-  .stat b{font-size:24px}
   .brand{display:none}
   .nav{justify-content:center}
   .scrim{background:linear-gradient(180deg,rgba(14,18,21,.88) 0%,rgba(14,18,21,.55) 38%,rgba(14,18,21,0) 64%)}
@@ -1320,6 +1331,23 @@ function initScene() {
     camera.aspect = size.w / size.h; camera.updateProjectionMatrix();
     const sm = size.w >= 760 && size.h >= 480;
     if (sm !== screenMode) { screenMode = sm; app.classList.toggle('screenmode', sm); if (ready) applyView(); }
+    layoutHome();
+  }
+  /* home view: on wide screens fit the desk into the space right of the intro text */
+  let homeOffX = 0;
+  function layoutHome() {
+    const V = VIEWS.home, wide = screenMode && size.w / size.h >= 1.15;
+    if (!wide) { V.half = 3.1; homeOffX = 0; return; }
+    const heroEl = $('.hero'), ar = app.getBoundingClientRect();
+    const heroR = heroEl ? heroEl.getBoundingClientRect().right - ar.left : size.w * 0.35;
+    const free = Math.max(200, size.w - 16 - heroR), u = free / 5.7;
+    const tanH = Math.tan(camera.fov * Math.PI / 360);
+    const base = Math.hypot(V.p[0] - V.t[0], V.p[1] - V.t[1], V.p[2] - V.t[2]);
+    const minHalf = base * tanH * camera.aspect;
+    const hEff = Math.max(minHalf, Math.min(4.6, size.w / (2 * u)));
+    V.half = hEff;
+    const u2 = size.w / (2 * hEff);
+    homeOffX = -(heroR + 2.7 * u2 - size.w / 2);
   }
   if (window.ResizeObserver) new ResizeObserver(resize).observe(app); else window.addEventListener('resize', resize);
   resize();
@@ -1339,8 +1367,12 @@ function initScene() {
   let offX = 0, offY = 0;
   function offsets() {
     const W = size.w, H = size.h;
-    if (view === 'home') return screenMode ? [-W * 0.15, 0] : [0, -H * 0.2];
-    return screenMode ? [0, 0] : [0, H * 0.26];
+    if (view === 'home') {
+      if (!screenMode) return [0, -H * 0.24];
+      return W / H >= 1.15 ? [homeOffX, 0] : [0, -H * 0.31];
+    }
+    if (screenMode) return view === 'projects' ? [0, H * 0.07] : [0, 0];
+    return [0, H * 0.26];
   }
 
   /* ---- picking ---- */
@@ -1473,8 +1505,11 @@ function initScene() {
       const s = sections[p.dataset.pin]; if (!s) return;
       proj.copy(s.anchor).project(camera);
       const x = (proj.x * 0.5 + 0.5) * size.w, y = (-proj.y * 0.5 + 0.5) * size.h;
-      const vis = proj.z < 1 && x > -20 && x < size.w + 20 && y > -20 && y < size.h + 20;
+      const vis = view === 'home' && proj.z < 1 && x > -20 && x < size.w + 20 && y > -20 && y < size.h + 20;
       p.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      if (!p._w) p._w = p.offsetWidth;
+      const flip = x > size.w - p._w - 12;
+      p.style.marginLeft = flip ? (-(p._w - 16)) + 'px' : '';
       p.style.opacity = vis ? '1' : '0';
       p.style.pointerEvents = vis ? 'auto' : 'none';
       p.classList.toggle('hot', hover === p.dataset.pin);
@@ -1484,7 +1519,7 @@ function initScene() {
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-  offX = screenMode ? -size.w * 0.15 : 0; offY = screenMode ? 0 : -size.h * 0.2;
+  { const o0 = offsets(); offX = o0[0]; offY = o0[1]; }
   ready = true;
   applyView();
   requestAnimationFrame(frame);
