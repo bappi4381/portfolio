@@ -118,6 +118,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .pg+.pg{margin-top:28px}
 .proj{padding:20px 0;border-top:1px solid var(--line)}
 .proj:first-of-type{border-top:0;padding-top:4px}
+.shot{display:block;width:100%;border-radius:8px;border:1px solid var(--line);margin:0 0 12px}
 .proj h3{margin:0 0 4px;font:600 20px var(--f-display);letter-spacing:-.015em}
 .tags{font:12px var(--f-mono);color:var(--accent);margin-bottom:8px}
 .proj p{margin:0 0 8px;color:var(--muted);font-size:14.5px}
@@ -208,6 +209,7 @@ const CONFIG = {
   name: 'Md Sajjadul Islam',
   role: 'Software Engineer',
   tagline: 'I build Laravel applications and AI assistants that connect to real business systems.',
+  showPlaceholders: true,   // draws a "SCREENSHOT" frame on project pages until a project has an image: 'path-or-data-uri'
   about: [
     "I'm a software engineer at eGeneration PLC. I design and build Laravel applications, and I deploy and maintain them on Linux, cPanel and Docker.",
     "I'm working on an AI assistant that reaches business systems through MCP servers, and I automate workflows with n8n. I started my career in developer support at Devnet Limited."
@@ -290,7 +292,7 @@ function buildSections() {
   s.skills = `<h2 id="h-skills">Tech stack</h2>` +
     c.skills.map(g => `<div class="grp"><h3>${esc(g.group)}</h3><div class="chips">${g.items.map(i => `<span class="chip">${esc(i)}</span>`).join('')}</div></div>`).join('');
   s.projects = `<h2 id="h-projects">Selected work</h2>` +
-    c.projects.map(g => `<div class="pg"><h3 class="pgroup">${esc(g.group)}</h3>${g.items.map(p => `<article class="proj"><h3>${esc(p.title)}</h3><div class="tags">${esc(p.tags)}</div><p>${esc(p.text)}</p>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.linkText || 'Open')}</a>` : ''}</article>`).join('')}</div>`).join('');
+    c.projects.map(g => `<div class="pg"><h3 class="pgroup">${esc(g.group)}</h3>${g.items.map(p => `<article class="proj">${p.image ? `<img class="shot" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" loading="lazy">` : ''}<h3>${esc(p.title)}</h3><div class="tags">${esc(p.tags)}</div><p>${esc(p.text)}</p>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.linkText || 'Open')}</a>` : ''}</article>`).join('')}</div>`).join('');
   const rows = [];
   if (c.contact.email) rows.push(`<div class="crow"><span class="k">Email</span><span class="v">${esc(c.contact.email)}</span><button class="copy" type="button" data-copy="${esc(c.contact.email)}">Copy</button></div>`);
   if (c.contact.github) rows.push(`<div class="crow"><span class="k">GitHub</span><span class="v">${esc(c.contact.github.replace('https://', ''))}</span><a href="${esc(c.contact.github)}" target="_blank" rel="noopener">Open</a></div>`);
@@ -842,7 +844,7 @@ function initScene() {
   const BK = { x0: 2.4, z0: 0.45, pw: 0.9, ph: 1.2, T: 0.12, base: 0.824 };
   BK.yp = BK.base + BK.T / 2;
   const PW = 560, PH = 747;
-  const pageScale = small ? 1 : 1.25;
+  const pageScale = small ? 1.1 : 1.5;
 
   const paperCv = (() => {
     const c = document.createElement('canvas'); c.width = PW; c.height = PH;
@@ -854,54 +856,101 @@ function initScene() {
     return c;
   })();
 
+  const SHOTS = {};
+  function drawShotFrame(g, x, y, w, h, img) {
+    g.save(); g.shadowColor = 'rgba(40,25,5,.32)'; g.shadowBlur = 16; g.shadowOffsetY = 6;
+    rr(g, x, y, w, h, 10); g.fillStyle = '#14191d'; g.fill(); g.restore();
+    g.save(); rr(g, x, y, w, h, 10); g.clip();
+    g.fillStyle = '#1d262c'; g.fillRect(x, y, w, 24);
+    ['#ff6b6b', '#f2a65a', '#7ee6d4'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x + 14 + i * 14, y + 12, 3.6, 0, 6.283); g.fill(); });
+    const by = y + 24, bh = h - 24;
+    if (img) {
+      const sc = Math.max(w / img.width, bh / img.height), sw = w / sc, sh = bh / sc;
+      g.drawImage(img, (img.width - sw) / 2, 0, sw, sh, x, by, w, bh);
+    } else {
+      g.fillStyle = '#18222a'; g.fillRect(x, by, w, bh);
+      g.fillStyle = '#233039';
+      g.fillRect(x + 16, by + 16, w * 0.4, 14); g.fillRect(x + 16, by + 44, w - 32, 54);
+      g.fillRect(x + 16, by + 110, (w - 48) / 2, bh - 126); g.fillRect(x + 32 + (w - 48) / 2, by + 110, (w - 48) / 2, bh - 126);
+      g.fillStyle = '#8fa19b'; g.font = '500 13px ' + FM; g.textAlign = 'center'; g.fillText('SCREENSHOT', x + w / 2, by + bh / 2 + 4); g.textAlign = 'left';
+    }
+    g.restore();
+  }
+
   function drawPage(g, s, idx) {
     const P = PAGES[idx], right = idx % 2 === 0;
     g.drawImage(paperCv, 0, 0, PW, PH);
     const gr = right ? g.createLinearGradient(0, 0, 90, 0) : g.createLinearGradient(PW, 0, PW - 90, 0);
-    gr.addColorStop(0, 'rgba(70,45,10,.26)'); gr.addColorStop(1, 'rgba(70,45,10,0)');
+    gr.addColorStop(0, 'rgba(70,45,10,.22)'); gr.addColorStop(1, 'rgba(70,45,10,0)');
     g.fillStyle = gr; g.fillRect(right ? 0 : PW - 90, 0, 90, PH);
-    const x0 = right ? 62 : 44, x1 = right ? PW - 44 : PW - 62, mw = x1 - x0;
-    const INK = '#1f1b14', INK2 = '#40392c', ACC2 = '#9a4b17', MUTE = '#8a7a58';
+    const x0 = right ? 60 : 42, x1 = right ? PW - 42 : PW - 60, mw = x1 - x0;
+    const INK = '#16130d', INK2 = '#2b261c', ACC2 = '#8a3f0e', MUTE = '#6e6040';
+    const rule = () => { g.strokeStyle = 'rgba(22,19,13,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, 76); g.lineTo(x1, 76); g.stroke(); };
     const linkButton = (label, url, aria, y) => {
-      rr(g, x0, y, 250, 48, 8); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
-      g.fillStyle = INK; g.font = '500 16px ' + FB; g.fillText(label, x0 + 18, y + 30);
-      s.regions.push({ x: x0, y: y, w: 250, h: 48, type: 'link', url: url, label: aria });
+      rr(g, x0, y, 270, 52, 8); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+      g.fillStyle = INK; g.font = '600 18px ' + FB; g.fillText(label, x0 + 20, y + 33);
+      s.regions.push({ x: x0, y: y, w: 270, h: 52, type: 'link', url: url, label: aria });
     };
     if (P.kind === 'project') {
-      g.fillStyle = ACC2; g.font = '500 12px ' + FM; g.fillText(P.group.toUpperCase(), x0, 66);
-      g.strokeStyle = 'rgba(31,27,20,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, 80); g.lineTo(x1, 80); g.stroke();
-      g.fillStyle = '#cbbb92'; g.font = '700 70px ' + FD; g.fillText(String(P.n).padStart(2, '0'), x0, 160);
-      g.fillStyle = INK; g.font = '700 36px ' + FD;
-      const y = wrap(g, P.p.title, x0, 214, mw, 42);
-      g.fillStyle = ACC2; g.font = '500 14px ' + FM; g.fillText(P.p.tags, x0, y + 2);
-      g.fillStyle = INK2; g.font = '400 18px ' + FB;
-      wrap(g, P.p.text, x0, y + 40, mw, 28);
-      if (P.p.link) linkButton((P.p.linkText || 'Open') + '  ↗', P.p.link, P.p.title + ' on GitHub', 590);
+      const shot = SHOTS[P.n - 1], withShot = !!shot || !!CONFIG.showPlaceholders;
+      g.fillStyle = ACC2; g.font = '500 14px ' + FM; g.fillText(P.group.toUpperCase(), x0, 60);
+      rule();
+      let ty, by;
+      if (withShot) {
+        g.textAlign = 'right'; g.fillText(String(P.n).padStart(2, '0') + ' / ' + String(N).padStart(2, '0'), x1, 60); g.textAlign = 'left';
+        drawShotFrame(g, x0, 98, mw, 250, shot);
+        g.fillStyle = INK; g.font = '700 40px ' + FD;
+        ty = wrap(g, P.p.title, x0, 402, mw, 46);
+        g.fillStyle = ACC2; g.font = '500 16px ' + FM; g.fillText(P.p.tags, x0, ty - 14);
+        by = ty + 26;
+      } else {
+        g.fillStyle = '#c4b283'; g.font = '700 72px ' + FD; g.fillText(String(P.n).padStart(2, '0'), x0, 166);
+        g.fillStyle = INK; g.font = '700 42px ' + FD;
+        ty = wrap(g, P.p.title, x0, 224, mw, 48);
+        g.fillStyle = ACC2; g.font = '500 16px ' + FM; g.fillText(P.p.tags, x0, ty - 12);
+        by = ty + 30;
+      }
+      g.fillStyle = INK2; g.font = '400 21px ' + FB;
+      wrap(g, P.p.text, x0, by, mw, 31);
+      if (P.p.link) linkButton((P.p.linkText || 'Open') + '  ↗', P.p.link, P.p.title + ' on GitHub', 648);
     } else if (P.kind === 'title') {
-      g.fillStyle = ACC2; g.font = '500 12px ' + FM; g.fillText('PORTFOLIO', x0, 66);
-      g.strokeStyle = 'rgba(31,27,20,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, 80); g.lineTo(x1, 80); g.stroke();
-      g.fillStyle = INK; g.font = '700 46px ' + FD; g.fillText('Selected work', x0, 150);
-      g.fillStyle = INK2; g.font = '400 17px ' + FB; g.fillText(N + ' projects, mostly Laravel, AI and MCP.', x0, 184);
+      g.fillStyle = ACC2; g.font = '500 14px ' + FM; g.fillText('PORTFOLIO', x0, 60);
+      rule();
+      g.fillStyle = INK; g.font = '700 50px ' + FD; g.fillText('Selected work', x0, 150);
+      g.fillStyle = INK2; g.font = '400 19px ' + FB; g.fillText(N + ' projects, mostly Laravel, AI and MCP.', x0, 188);
       flat.forEach((f, i) => {
-        const y = 246 + i * 40;
-        g.fillStyle = ACC2; g.font = '500 14px ' + FM; g.fillText(String(i + 1).padStart(2, '0'), x0, y);
-        g.fillStyle = INK; g.font = '500 17px ' + FB; g.fillText(f.p.title, x0 + 44, y);
+        const y = 256 + i * 44;
+        g.fillStyle = ACC2; g.font = '500 16px ' + FM; g.fillText(String(i + 1).padStart(2, '0'), x0, y);
+        g.fillStyle = INK; g.font = '500 21px ' + FB; g.fillText(f.p.title, x0 + 50, y);
       });
-      g.fillStyle = ACC2; g.font = 'italic 500 15px ' + FB; g.fillText('Turn the page  ›', x0, 690);
+      g.fillStyle = ACC2; g.font = 'italic 500 17px ' + FB; g.fillText('Turn the page  ›', x0, 690);
     } else if (P.kind === 'end') {
-      g.fillStyle = ACC2; g.font = '500 12px ' + FM; g.fillText('MORE', x0, 66);
-      g.strokeStyle = 'rgba(31,27,20,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, 80); g.lineTo(x1, 80); g.stroke();
-      g.fillStyle = INK; g.font = '700 40px ' + FD; g.fillText('More on GitHub', x0, 150);
-      g.fillStyle = INK2; g.font = '400 18px ' + FB;
-      wrap(g, 'Source for several of these projects is on my GitHub profile.', x0, 196, mw, 28);
-      if (CONFIG.contact.github) linkButton(CONFIG.contact.github.replace('https://', '') + '  ↗', CONFIG.contact.github, 'Open GitHub profile', 300);
+      g.fillStyle = ACC2; g.font = '500 14px ' + FM; g.fillText('MORE', x0, 60);
+      rule();
+      g.fillStyle = INK; g.font = '700 44px ' + FD; g.fillText('More on GitHub', x0, 152);
+      g.fillStyle = INK2; g.font = '400 22px ' + FB;
+      wrap(g, 'Source for several of these projects is on my GitHub profile.', x0, 206, mw, 32);
+      if (CONFIG.contact.github) linkButton(CONFIG.contact.github.replace('https://', '') + '  ↗', CONFIG.contact.github, 'Open GitHub profile', 320);
     }
     if (P.kind !== 'blank') {
-      g.fillStyle = MUTE; g.font = '500 13px ' + FM;
-      if (right) { g.textAlign = 'right'; g.fillText(String(idx + 1), x1, 712); g.textAlign = 'left'; } else g.fillText(String(idx + 1), x0, 712);
+      g.fillStyle = MUTE; g.font = '500 14px ' + FM;
+      if (right) { g.textAlign = 'right'; g.fillText(String(idx + 1), x1, 718); g.textAlign = 'left'; } else g.fillText(String(idx + 1), x0, 718);
     }
   }
   const pageS = PAGES.map((_, i) => Surf(PW, PH, pageScale, (g, s) => drawPage(g, s, i)));
+  flat.forEach((f, i) => {
+    if (!f.p.image) return;
+    const im = new Image();
+    if (/^https?:/i.test(f.p.image)) im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 1;
+        const cg = c.getContext('2d'); cg.drawImage(im, 0, 0, 1, 1); cg.getImageData(0, 0, 1, 1);
+        SHOTS[i] = im; pageS[i + 1].redraw();
+      } catch (e) { /* blocked when opened as a plain file: use a hosted page or an embedded image */ }
+    };
+    im.src = f.p.image;
+  });
 
   const coverS = Surf(512, 683, 1, (g) => {
     const gr = g.createLinearGradient(0, 0, 512, 683); gr.addColorStop(0, '#1f4a5c'); gr.addColorStop(1, '#122c38');
@@ -940,7 +989,7 @@ function initScene() {
 
   const pageGeoF = new THREE.PlaneGeometry(BK.pw, BK.ph).rotateX(-Math.PI / 2).translate(BK.pw / 2, 0, 0);
   const pageGeoB = new THREE.PlaneGeometry(BK.pw, BK.ph).rotateX(Math.PI / 2).rotateY(Math.PI).translate(BK.pw / 2, 0, 0);
-  const pageMat = surf => new THREE.MeshStandardMaterial({ map: surf.t, emissive: new THREE.Color(0xffffff), emissiveMap: surf.t, emissiveIntensity: 0.42, roughness: 0.95, metalness: 0, envMapIntensity: 0.15 });
+  const pageMat = surf => new THREE.MeshBasicMaterial({ map: surf.t, toneMapped: false });
   const leafG = [], fronts = [], backs = [];
   for (let k = 0; k < L; k++) {
     const g = new THREE.Group(); g.position.set(0, BK.yp, 0);
@@ -1082,7 +1131,7 @@ function initScene() {
     home:     { t: [0, 1.35, 0],            p: [0, 2.8, 6.8],            half: 3.1,  halfH: 0 },
     about:    { t: [0, 1.95, -0.82],        p: [0, 2.0, 1.2],            half: 1.5,  halfH: 0.78 },
     skills:   { t: [-2.536, 1.308, -0.15],  p: [-2.256, 1.623, 0.757],   half: 0.85, halfH: 0.52 },
-    projects: { t: [2.4, 0.9, 0.42],        p: [2.4, 1.9, 1.04],         half: 1.15, halfH: 0.62 },
+    projects: { t: [2.4, 0.9, 0.42],        p: [2.4, 1.9, 1.04],         half: 1.15, halfH: 0.72 },
     contact:  { t: [1.2, 0.83, 1.05],       p: [1.046, 1.83, 1.47],      half: 0.3,  halfH: 0.44 }
   };
   const size = { w: 1, h: 1 };
