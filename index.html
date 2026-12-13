@@ -38,10 +38,24 @@ button{font:inherit;color:inherit}
 .brand .mono{flex:none;width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 12px var(--f-display);letter-spacing:.02em}
 .brand,.nav nav button,.pin,.btn,.dock button{-webkit-user-select:none;user-select:none}
 .nav::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-22px;background:linear-gradient(180deg,rgba(14,18,21,.86),rgba(14,18,21,0));z-index:-1;pointer-events:none}
+.loader{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg);transition:opacity .6s ease,visibility 0s .6s}
+.loader.done{opacity:0;visibility:hidden;pointer-events:none}
+.lmono{width:56px;height:56px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 22px var(--f-display);letter-spacing:.02em;animation:lpulse 1.6s ease-in-out infinite}
+@keyframes lpulse{50%{transform:scale(1.07);box-shadow:0 0 34px rgba(242,166,90,.35)}}
+.lbar{width:168px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.lbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .35s ease}
+.lt{font:500 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.nogl .loader{display:none}
+#app:not(.loaded) .hero *{animation-play-state:paused}
+.bloom{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen;filter:blur(16px);opacity:.5}
+.navtools{display:flex;gap:8px;flex:none}
 .nav nav{display:flex;gap:2px}
 .modebtn{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:rgba(21,27,31,.7);color:var(--fg);cursor:pointer;transition:border-color .2s,background .2s}
 .modebtn:hover{border-color:var(--muted)}
 .modebtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sndbtn .i-off{display:none}
+.sndbtn[aria-pressed="false"] .i-on{display:none}
+.sndbtn[aria-pressed="false"] .i-off{display:block}
 .modebtn .i-sun{display:none}
 .modebtn[aria-pressed="true"] .i-sun{display:block}
 .modebtn[aria-pressed="true"] .i-moon{display:none}
@@ -120,6 +134,7 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 .pclose:hover{color:var(--fg);border-color:var(--muted)}
 .pbody{overflow-y:auto;min-height:0;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .pbody:focus{outline:none}
+@media(max-width:400px){.nav nav button{padding:8px 6px;font-size:12.5px}}
 @media(min-width:760px) and (max-width:1100px) and (min-aspect-ratio:23/20){
   .hero .btn{padding:10px 14px;font-size:13px}
   .hero{width:min(340px,calc(100% - 48px))}
@@ -138,7 +153,8 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
   .hero p{font-size:15px;margin-bottom:16px}
   .hint{display:none}
   .brand{display:none}
-  .nav{justify-content:center}
+  .nav{justify-content:center;gap:8px}
+  .nav nav button{padding:8px 8px}
   .scrim{background:linear-gradient(180deg,rgba(14,18,21,.88) 0%,rgba(14,18,21,.55) 38%,rgba(14,18,21,0) 64%)}
 }
 
@@ -166,6 +182,13 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 .crow .k{grid-column:1/-1;font:500 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .crow .v{font-size:16px;overflow-wrap:anywhere}
 .acts{display:flex;gap:8px}
+.tl{list-style:none;margin:10px 0 0;padding:0 0 0 20px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 18px}
+.tl li::before{content:"";position:absolute;left:-27px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tl li:first-child::before{background:var(--accent)}
+.tl .w{display:block;font:500 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tl b{display:block;font-weight:600;margin-top:2px}
+.tl li>span:last-child{color:var(--muted);font-size:14px}
 .copy{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:6px 12px;font:500 12px var(--f-mono);color:var(--fg)}
 .copy:hover{border-color:var(--muted)}
 
@@ -183,6 +206,7 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
 </style></head><body>
 
 <div id="app" data-view="home">
+  <div class="loader" id="loader" role="status" aria-live="polite"><div class="lmono" id="lmono">SI</div><div class="lbar"><i></i></div><div class="lt">Setting up the desk</div></div>
   <canvas id="gl" role="img" aria-label="A 3D desk with a monitor, laptop, a book and a phone. Use the section buttons to navigate."></canvas>
   <div class="vignette"></div>
   <div class="scrim"></div>
@@ -195,7 +219,7 @@ a.btn{display:inline-block;text-decoration:none;color:inherit}
       <button type="button" data-go="projects">Projects</button>
       <button type="button" data-go="contact">Contact</button>
     </nav>
-    <button class="modebtn" type="button" id="modeBtn" aria-pressed="false" aria-label="Switch to day light" title="Day / night (or click the lamp)"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+<div class="navtools"><button class="modebtn sndbtn" type="button" id="sndBtn" aria-pressed="true" aria-label="Mute sound" title="Sound on / off"><svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6M22 9l-5 6"/></svg></button>    <button class="modebtn" type="button" id="modeBtn" aria-pressed="false" aria-label="Switch to day light" title="Day / night (or click the lamp)"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></div>
   </header>
 
   <section class="hero" aria-label="Introduction">
@@ -256,10 +280,16 @@ const CONFIG = {
   tagline: 'I build Laravel applications and AI assistants that connect to real business systems.',
   cv: { filename: 'Md_Sajjadul_Islam_CV.pdf', href: window.__CV || '' },
   startDate: '2024-04-20',
-  showPlaceholders: true,   // draws a "SCREENSHOT" frame on project pages until a project has an image: 'path-or-data-uri'
+  showPlaceholders: false,   // draws a "SCREENSHOT" frame on project pages until a project has an image: 'path-or-data-uri'
   about: [
     "I'm a software engineer at eGeneration PLC with 2+ years of experience building and deploying web applications with Laravel and PHP. I design REST APIs, role-based access control and multi-step approval workflows, and I deploy and maintain apps on Linux, cPanel and Docker.",
     "I'm working on an AI assistant that reaches business systems through MCP servers, and I automate workflows with n8n. I started my career in developer support at Devnet Limited."
+  ],
+  timeline: [
+    { when: 'Apr 2024 - now', title: 'Software Engineer', org: 'eGeneration PLC' },
+    { when: 'Jan 2024 - now', title: 'MSc in Information Technology', org: 'Jahangirnagar University' },
+    { when: 'Jan - Jul 2023', title: 'Assistant Support Engineer (intern)', org: 'Devnet Limited' },
+    { when: '2017 - 2022', title: 'BSc in Software Engineering', org: 'Daffodil International University' }
   ],
   facts: [
     ['Role', 'Software Engineer'],
@@ -330,6 +360,15 @@ const LABELS = { about: 'About', skills: 'Skills', projects: 'Projects', contact
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const api = { turn: function () {} };
 let onView = null;
+const readyQ = [];
+let introGo = false;
+function onReady(f) { if (app.classList.contains('loaded')) f(); else readyQ.push(f); }
+function markReady() {
+  if (app.classList.contains('loaded')) return;
+  introGo = true; app.classList.add('loaded');
+  const l = $('#loader'); if (l) l.classList.add('done');
+  readyQ.splice(0).forEach(f => { try { f(); } catch (e) {} });
+}
 let screenMode = false;
 
 (function () {
@@ -340,6 +379,7 @@ let screenMode = false;
   const mono = document.createElement('span'); mono.className = 'mono'; mono.textContent = ini;
   const nm = document.createElement('span'); nm.textContent = CONFIG.name;
   brand.append(mono, nm);
+  const lm = $('#lmono'); if (lm) lm.textContent = ini;
   const h = $('#heroName'); h.textContent = '';
   const last = words.length > 1 ? words.pop() : '';
   const a = document.createElement('span'); a.className = 'n1'; a.textContent = words.join(' ');
@@ -361,12 +401,14 @@ $('#heroTag').textContent = CONFIG.tagline;
     const l = document.createElement('span'); l.textContent = it[2];
     d.append(b, l); host.appendChild(d);
     if (RM) return;
-    const t0 = performance.now() + 750, dur = 1300;
-    (function tick(now) {
-      const t = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - t, 3);
-      b.textContent = Math.round(it[0] * e) + (t >= 1 ? it[1] : '');
-      if (t < 1) requestAnimationFrame(tick);
-    })(performance.now());
+    onReady(() => {
+      const t0 = performance.now() + 750, dur = 1300;
+      (function tick(now) {
+        const t = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - t, 3);
+        b.textContent = Math.round(it[0] * e) + (t >= 1 ? it[1] : '');
+        if (t < 1) requestAnimationFrame(tick);
+      })(performance.now());
+    });
   });
 })();
 
@@ -375,7 +417,8 @@ function buildSections() {
   const s = {};
   s.about = `<h2 id="h-about">About me</h2>` +
     c.about.map(p => `<p class="lede">${esc(p)}</p>`).join('') +
-    `<dl class="facts">${c.facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`;
+    `<dl class="facts">${c.facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>` +
+    `<h3 class="pgroup" style="margin-top:28px">Journey</h3><ol class="tl">${c.timeline.map(t => `<li><span class="w">${esc(t.when)}</span><b>${esc(t.title)}</b><span>${esc(t.org)}</span></li>`).join('')}</ol>`;
   s.skills = `<h2 id="h-skills">Tech stack</h2>` +
     c.skills.map(g => `<div class="grp"><h3>${esc(g.group)}</h3><div class="chips">${g.items.map(i => `<span class="chip">${esc(i)}</span>`).join('')}</div></div>`).join('');
   s.projects = `<h2 id="h-projects">Selected work</h2>` +
@@ -394,6 +437,55 @@ const pbody = $('#pbody');
 pbody.innerHTML = Object.keys(SECS).map(k => `<section class="sec" id="sec-${k}" hidden aria-labelledby="h-${k}">${SECS[k]}</section>`).join('');
 $$('.cvlink').forEach(a => { if (CONFIG.cv && CONFIG.cv.href) { a.href = CONFIG.cv.href; a.download = CONFIG.cv.filename; a.hidden = false; } else a.hidden = true; });
 
+/* ---------- sound (synthesised, no files) ---------- */
+const sfx = (function () {
+  let ctx = null, master = null, noise = null, on = true, unlocked = false;
+  try { on = localStorage.getItem('portfolio-sound') !== 'off'; } catch (e) {}
+  function ensure() {
+    if (ctx) { if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } return true; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try { ctx = new AC(); } catch (e) { return false; }
+    master = ctx.createGain(); master.gain.value = 0.45; master.connect(ctx.destination);
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.7), ctx.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function burst(dur, type, f0, f1, vol, q) {
+    const t = ctx.currentTime, src = ctx.createBufferSource(); src.buffer = noise;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.Q.value = q || 1;
+    fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl); fl.connect(g); g.connect(master); src.start(t); src.stop(t + dur + 0.03);
+  }
+  function tone(f0, f1, dur, vol, type) {
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+  }
+  const sounds = {
+    key: () => { burst(0.04, 'bandpass', 2400 + Math.random() * 900, 1500, 0.2, 2); tone(170, 110, 0.04, 0.05, 'square'); },
+    click: () => tone(740, 520, 0.06, 0.07, 'sine'),
+    flip: () => { burst(0.34, 'bandpass', 800, 3400, 0.2, 0.7); setTimeout(() => { if (ctx) tone(120, 70, 0.1, 0.1, 'sine'); }, 300); },
+    lamp: () => { tone(1500, 900, 0.025, 0.09, 'square'); setTimeout(() => { if (ctx) tone(900, 600, 0.03, 0.07, 'square'); }, 75); },
+    whoosh: () => burst(0.5, 'lowpass', 220, 1600, 0.09, 0.5)
+  };
+  function unlock() { if (unlocked) return; unlocked = true; if (on) ensure(); }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, unlock, { once: true, passive: true }));
+  return {
+    get on() { return on; },
+    set: function (v) { on = !!v; try { localStorage.setItem('portfolio-sound', on ? 'on' : 'off'); } catch (e) {} if (on) { unlocked = true; if (ensure()) sounds.click(); } },
+    play: function (n) { if (!on || !unlocked || !ensure() || !sounds[n]) return; try { sounds[n](); } catch (e) {} }
+  };
+})();
+(function () {
+  const b = $('#sndBtn'); if (!b) return;
+  const sync = () => { b.setAttribute('aria-pressed', sfx.on ? 'true' : 'false'); b.setAttribute('aria-label', sfx.on ? 'Mute sound' : 'Turn sound on'); };
+  sync(); b.addEventListener('click', () => { sfx.set(!sfx.on); sync(); });
+  document.addEventListener('pointerdown', e => { if (e.target.closest('.pin,.btn,.nav nav button,.dock button,.brand,.pclose,.modebtn:not(.sndbtn)')) sfx.play('click'); });
+})();
+
 /* ---------- view state ---------- */
 let view = 'home';
 let sceneOK = false;
@@ -401,6 +493,7 @@ let sceneOK = false;
 function setView(v, fromHash) {
   if (!sceneOK) return;
   if (v !== 'home' && !LABELS[v]) v = 'home';
+  if (v !== view) sfx.play('whoosh');
   view = v;
   app.dataset.view = v;
   app.classList.toggle('is-open', v !== 'home');
@@ -612,12 +705,18 @@ function initScene() {
     let y = 214;
     CONFIG.about.forEach(p => { y = wrap(g, p, 56, y, 530, 28) + 12; });
     g.strokeStyle = '#1f2c33'; g.lineWidth = 1; g.beginPath(); g.moveTo(620, 80); g.lineTo(620, 520); g.stroke();
-    let fy = 104;
-    CONFIG.facts.forEach(f => {
-      g.fillStyle = '#6f817b'; g.font = '500 11px ' + FM; g.fillText(f[0].toUpperCase(), 652, fy);
-      g.fillStyle = '#e8eeeb'; g.font = '500 16px ' + FB;
-      fy = wrap(g, f[1], 652, fy + 22, 340, 22) + 12;
+    g.fillStyle = '#6f817b'; g.font = '500 11px ' + FM; g.fillText('JOURNEY', 664, 104);
+    let ty = 140; const dots = [];
+    (CONFIG.timeline || []).forEach((t, i) => {
+      dots.push(ty - 4);
+      g.fillStyle = i === 0 ? ACC : '#7d8f89'; g.font = '500 11px ' + FM; g.fillText(t.when.toUpperCase(), 664, ty);
+      g.fillStyle = '#e8eeeb'; g.font = '600 16px ' + FB; ty = wrap(g, t.title, 664, ty + 22, 320, 21);
+      g.fillStyle = '#9fb0aa'; g.font = '400 14px ' + FB; ty = wrap(g, t.org, 664, ty + 1, 320, 19) + 20;
     });
+    if (dots.length > 1) {
+      g.strokeStyle = '#2c4350'; g.lineWidth = 2; g.beginPath(); g.moveTo(644, dots[0]); g.lineTo(644, dots[dots.length - 1]); g.stroke();
+    }
+    dots.forEach((y, i) => { g.fillStyle = i === 0 ? ACC : '#2c4350'; g.beginPath(); g.arc(644, y, 5, 0, 6.283); g.fill(); });
     if (CONFIG.cv && CONFIG.cv.href) {
       rr(g, 56, 482, 214, 40, 8); g.strokeStyle = ACC; g.lineWidth = 1.5; g.stroke();
       g.fillStyle = ACC; g.font = '600 15px ' + FB; g.fillText('Download CV  ↓', 78, 508);
@@ -649,24 +748,102 @@ function initScene() {
       y += 36;
     });
   }
-  function drawSkills(g) {
+  function drawSkills(g, s) {
+    const st = s.state, term = st.mode === 'term';
     g.fillStyle = '#0b1216'; g.fillRect(0, 0, 640, 388);
-    g.font = '500 18px ' + FM; g.fillStyle = S; g.fillText('$', 24, 40);
-    g.fillStyle = D; g.fillText('cat stack.json', 44, 40);
-    g.strokeStyle = '#1f2c33'; g.lineWidth = 1; g.beginPath(); g.moveTo(24, 56); g.lineTo(616, 56); g.stroke();
-    CONFIG.skills.forEach((grp, i) => {
-      const by = 74 + i * 49;
-      g.font = '500 11px ' + FM; g.fillStyle = '#7d8f89'; g.fillText(grp.group.toUpperCase(), 24, by + 19);
-      let x = 190;
-      grp.items.forEach(it => {
-        g.font = '500 15px ' + FM;
-        const cw = Math.ceil(g.measureText(it).width) + 22;
-        rr(g, x, by, cw, 28, 6); g.fillStyle = '#14212a'; g.fill(); g.strokeStyle = '#2c4350'; g.lineWidth = 1; g.stroke();
-        g.fillStyle = '#dfe8e4'; g.fillText(it, x + 11, by + 19);
-        x += cw + 8;
+    g.font = '500 17px ' + FM; g.fillStyle = S; g.fillText('$', 24, 34);
+    g.fillStyle = D; g.fillText(term ? 'bash  -  sajjad@desk' : 'cat stack.json', 44, 34);
+    g.strokeStyle = '#1f2c33'; g.lineWidth = 1; g.beginPath(); g.moveTo(24, 48); g.lineTo(616, 48); g.stroke();
+    if (term) {
+      g.font = '500 14.5px ' + FM;
+      (st.lines || []).slice(-11).forEach((l, i) => { g.fillStyle = l.c || '#cfe0da'; g.fillText(l.t, 24, 72 + i * 21); });
+    } else {
+      CONFIG.skills.forEach((grp, i) => {
+        const by = 60 + i * 40;
+        g.font = '500 11px ' + FM; g.fillStyle = '#7d8f89'; g.fillText(grp.group.toUpperCase(), 24, by + 18);
+        let x = 190;
+        grp.items.forEach(it => {
+          g.font = '500 14px ' + FM;
+          const cw = Math.ceil(g.measureText(it).width) + 20;
+          rr(g, x, by, cw, 26, 6); g.fillStyle = '#14212a'; g.fill(); g.strokeStyle = '#2c4350'; g.lineWidth = 1; g.stroke();
+          g.fillStyle = '#dfe8e4'; g.fillText(it, x + 10, by + 18);
+          x += cw + 8;
+        });
       });
+    }
+    let cx = 24;
+    ['help', 'timeline', 'projects', 'contact', 'skills'].forEach(c => {
+      g.font = '500 13px ' + FM;
+      const cw = Math.ceil(g.measureText(c).width) + 20;
+      rr(g, cx, 312, cw, 26, 13); g.strokeStyle = '#3b5560'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#9fc0b8'; g.fillText(c, cx + 10, 330);
+      s.regions.push({ x: cx, y: 312, w: cw, h: 26, type: 'cmd', cmd: c, label: 'Run ' + c });
+      cx += cw + 8;
     });
+    g.font = '500 16px ' + FM; g.fillStyle = S; g.fillText('$', 24, 372);
+    const inp = st.input || '';
+    if (inp) { g.fillStyle = '#e8eeeb'; g.fillText(inp, 44, 372); }
+    else { g.fillStyle = '#566863'; g.font = '400 13px ' + FM; g.fillText('type a command, or tap one above', 44, 372); }
+    if (st.blink !== false) { g.fillStyle = S; g.font = '500 16px ' + FM; const w0 = inp ? g.measureText(inp).width : 0; g.fillRect(46 + w0, 358, 9, 17); }
   }
+
+  /* ---- laptop terminal ---- */
+  function monoWrap(t, n) {
+    const out = []; let line = '';
+    String(t).split(' ').forEach(w => { const nx = line ? line + ' ' + w : w; if (nx.length > n && line) { out.push(line); line = w; } else line = nx; });
+    out.push(line); return out;
+  }
+  function termPrint(arr, col) {
+    const st = laptopS.state; st.lines = st.lines || [];
+    arr.forEach(t => monoWrap(t, 62).forEach(x => st.lines.push({ t: x, c: col })));
+    if (st.lines.length > 200) st.lines.splice(0, st.lines.length - 200);
+  }
+  function termRun(raw) {
+    const st = laptopS.state, cmd = String(raw || '').trim();
+    if (!cmd) return;
+    st.hist = st.hist || []; st.hist.push(cmd); st.hi = st.hist.length;
+    const parts = cmd.toLowerCase().split(/\s+/); let c0 = parts[0]; const arg = parts.slice(1).join(' ');
+    if (c0 === 'cat' && arg) c0 = arg;
+    if (c0 === 'skills' || c0 === 'clear' || c0 === 'stack') { st.mode = 'skills'; st.lines = []; laptopS.redraw(); return; }
+    if (st.mode !== 'term') { st.mode = 'term'; st.lines = []; }
+    st.lines.push({ t: '$ ' + cmd, c: '#f2a65a' });
+    const out = a => termPrint(a);
+    const pad = n => (n < 10 ? '0' : '') + n;
+    switch (c0) {
+      case 'help': out(['commands', '  skills      the tech stack', '  about       who I am', '  projects    everything I built', '  timeline    work and study', '  contact     how to reach me', '  open <x>    go to about, projects, contact', '  clear       back to the stack', '  also try: whoami, ls, date, coffee']); break;
+      case 'about': out([CONFIG.name + ', ' + CONFIG.role + ' at eGeneration PLC, Dhaka.', 'I build Laravel apps, REST APIs and AI assistants that reach business systems through MCP servers.']); break;
+      case 'projects': flat.forEach((f, i) => out([pad(i + 1) + '  ' + f.p.title])); out(['', 'tip: open projects']); break;
+      case 'timeline': CONFIG.timeline.forEach(t => out([t.when, '  ' + t.title + ', ' + t.org])); break;
+      case 'contact': out(['email   ' + CONFIG.contact.email, CONFIG.contact.phone ? 'phone   ' + (CONFIG.contact.phoneText || CONFIG.contact.phone) : '', 'github  ' + CONFIG.contact.github.replace('https://', '')].filter(Boolean)); break;
+      case 'whoami': out(['sajjad, a Laravel developer who likes tidy code']); break;
+      case 'pwd': out(['/home/sajjad/desk']); break;
+      case 'ls': out(['about/  skills/  projects/  contact/  cv.pdf']); break;
+      case 'date': out([new Date().toDateString()]); break;
+      case 'coffee': out(['brewing...', 'done. the mug on the desk is full.']); break;
+      case 'sudo': out(['nice try. permission denied.']); break;
+      case 'open': {
+        if (arg === 'cv' || arg === 'resume') { out(['open about, then press Download CV']); break; }
+        if (['about', 'projects', 'contact', 'skills', 'home'].indexOf(arg) >= 0) { out(['opening ' + arg + '...']); setTimeout(() => setView(arg), 450); }
+        else out(['usage: open about | projects | contact']);
+        break;
+      }
+      default: out(['command not found: ' + c0, 'type help']);
+    }
+    laptopS.redraw();
+  }
+  window.addEventListener('keydown', e => {
+    const st = laptopS.state;
+    if (view !== 'skills' || !st.active || e.ctrlKey || e.metaKey || e.altKey) return;
+    st.input = st.input || ''; st.hist = st.hist || [];
+    let used = true;
+    if (e.key === 'Enter') { const v = st.input; st.input = ''; termRun(v); }
+    else if (e.key === 'Backspace') st.input = st.input.slice(0, -1);
+    else if (e.key === 'ArrowUp') { if (st.hist.length) { st.hi = Math.max(0, (st.hi === undefined ? st.hist.length : st.hi) - 1); st.input = st.hist[st.hi]; } }
+    else if (e.key === 'ArrowDown') { if (st.hist.length) { st.hi = Math.min(st.hist.length, (st.hi === undefined ? st.hist.length : st.hi) + 1); st.input = st.hist[st.hi] || ''; } }
+    else if (e.key.length === 1 && st.input.length < 36) st.input += e.key;
+    else used = false;
+    if (used) { e.preventDefault(); sfx.play('key'); laptopS.redraw(); }
+  });
 
   /* ---- phone: envelope (idle) and Contact (active) ---- */
   function drawPhone(g, s) {
@@ -717,7 +894,7 @@ function initScene() {
   }
 
   const monitorS = Surf(1024, 564, 1.56, (g, s) => { if (s.state.active) drawAbout(g, s); else drawCode(g, s.state.blink !== false); });
-  const laptopS = Surf(640, 388, 2, (g, s) => { if (s.state.active) drawSkills(g); else drawTerm(g, s.state.blink !== false); });
+  const laptopS = Surf(640, 388, 2, (g, s) => { if (s.state.active) drawSkills(g, s); else drawTerm(g, s.state.blink !== false); });
   const phoneS = Surf(200, 420, 3, drawPhone);
 
   const posterS = Surf(1024, 594, 1, (g) => {
@@ -870,6 +1047,7 @@ function initScene() {
   pScreen.rotation.x = -Math.PI / 2; pScreen.position.set(0, 0.8315, 0); phone.add(pScreen);
   register('contact', phone, [1.2, 1.2, 1.05]);
   const phoneWorld = planeWorld(pScreen, 0.32, 0.68, 200, 420);
+  const laptopWorld = planeWorld(lapScreen, 1.4, 0.85, 640, 388);
 
   /* ---- mug, steam, pen cup, headphones, plant, poster, lamp ---- */
   const mug = new THREE.Group(); mug.position.set(-0.9, 0, 1.0);
@@ -1207,7 +1385,7 @@ function initScene() {
     if (view !== 'projects') return;
     const ns = Math.max(0, Math.min(L - 1, spread + d));
     if (ns === spread) return;
-    spread = ns; applyBookState(1.0); setOverlays([]); updateDock();
+    spread = ns; sfx.play('flip'); applyBookState(1.0); setOverlays([]); updateDock();
   };
 
   /* ---- clickable overlays that sit on links drawn inside the 3D screens ---- */
@@ -1218,6 +1396,7 @@ function initScene() {
     specs.forEach(sp => {
       let el;
       if (sp.type === 'link') { el = document.createElement('a'); el.href = sp.url; el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+      else if (sp.type === 'cmd') { el = document.createElement('button'); el.type = 'button'; el.addEventListener('click', () => { sfx.play('key'); termRun(sp.cmd); }); }
       else if (sp.type === 'download') { el = document.createElement('a'); el.href = sp.url; el.download = sp.filename || 'download'; }
       else { el = document.createElement('button'); el.type = 'button'; el.addEventListener('click', () => copyFromScene(sp.text)); }
       el.className = 'hl'; el.setAttribute('aria-label', sp.label); el.style.display = 'none';
@@ -1251,6 +1430,8 @@ function initScene() {
     if (screenMode && !busy) {
       if (view === 'about' && monitorS.state.active) {
         monitorS.regions.forEach(r => specs.push(Object.assign({}, r, { toWorld: monitorWorld })));
+      } else if (view === 'skills' && laptopS.state.active) {
+        laptopS.regions.forEach(r => specs.push(Object.assign({}, r, { toWorld: laptopWorld })));
       } else if (view === 'contact' && phoneS.state.active) {
         phoneS.regions.forEach(r => specs.push(Object.assign({}, r, { toWorld: phoneWorld })));
       } else if (view === 'projects') {
@@ -1294,7 +1475,7 @@ function initScene() {
     modeBtn.setAttribute('aria-pressed', on ? 'false' : 'true');
     modeBtn.setAttribute('aria-label', on ? 'Switch to day light' : 'Switch to night');
   }
-  modeBtn.addEventListener('click', () => setNight(nightTarget < 0.5));
+  modeBtn.addEventListener('click', () => { sfx.play('lamp'); setNight(nightTarget < 0.5); });
   function pickLamp(e) {
     aim(e);
     const hl = ray.intersectObjects(lampParts, false)[0];
@@ -1312,6 +1493,7 @@ function initScene() {
     monGlow.material.opacity = 0.16 * (0.35 + 0.65 * nk);
     scene.background.copy(BG_DAY).lerp(BG_NIGHT, nk); scene.fog.color.copy(scene.background);
     renderer.toneMappingExposure = mix(1.0, 1.1);
+    bloomCv.style.opacity = (0.16 + 0.36 * nk).toFixed(3);
   }
 
   /* ---- camera views: close-ups face the screens straight on ---- */
@@ -1324,6 +1506,20 @@ function initScene() {
   };
   const size = { w: 1, h: 1 };
   let ready = false;
+  /* cheap bloom: a tiny copy of the render, contrast-boosted, blurred by CSS and blended with 'screen' */
+  const bloomCv = document.createElement('canvas'); bloomCv.className = 'bloom'; bloomCv.setAttribute('aria-hidden', 'true');
+  canvas.parentNode.insertBefore(bloomCv, canvas.nextSibling);
+  const bloomG = bloomCv.getContext('2d'), bloomOK = !!bloomG && typeof bloomG.filter === 'string';
+  if (!bloomOK) bloomCv.style.display = 'none';
+  let bloomN = 0;
+  function bloomSize() {
+    const bw = small ? 112 : 176; bloomCv.width = bw; bloomCv.height = Math.max(8, Math.round(bw * size.h / size.w));
+  }
+  function bloomStep() {
+    if (!bloomOK || (++bloomN % 3)) return;
+    bloomG.filter = 'brightness(0.6) contrast(2.4) saturate(1.5)';
+    bloomG.drawImage(canvas, 0, 0, bloomCv.width, bloomCv.height);
+  }
   function resize() {
     const r = app.getBoundingClientRect();
     size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
@@ -1331,7 +1527,7 @@ function initScene() {
     camera.aspect = size.w / size.h; camera.updateProjectionMatrix();
     const sm = size.w >= 760 && size.h >= 480;
     if (sm !== screenMode) { screenMode = sm; app.classList.toggle('screenmode', sm); if (ready) applyView(); }
-    layoutHome();
+    layoutHome(); bloomSize();
   }
   /* home view: on wide screens fit the desk into the space right of the intro text */
   let homeOffX = 0;
@@ -1405,7 +1601,7 @@ function initScene() {
   });
   canvas.addEventListener('pointerleave', () => { hover = null; px = 0; py = 0; });
   canvas.addEventListener('click', e => {
-    if (view === 'home') { const h0 = pickGo(e); if (h0) setView(h0); else if (pickLamp(e)) setNight(nightTarget < 0.5); return; }
+    if (view === 'home') { const h0 = pickGo(e); if (h0) setView(h0); else if (pickLamp(e)) { sfx.play('lamp'); setNight(nightTarget < 0.5); } return; }
     if (view === 'projects') {
       const side = pickPage(e);
       if (side) { api.turn(side === 'right' ? 1 : -1); return; }
@@ -1419,6 +1615,7 @@ function initScene() {
   function applyView() {
     monitorS.state.active = screenMode && view === 'about';
     laptopS.state.active = screenMode && view === 'skills';
+    if (!laptopS.state.active) { laptopS.state.mode = 'skills'; laptopS.state.lines = []; laptopS.state.input = ''; }
     phoneS.state.active = screenMode && view === 'contact';
     monitorS.redraw(); laptopS.redraw(); phoneS.redraw();
     hover = null;
@@ -1439,8 +1636,8 @@ function initScene() {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
     const k = RM ? 1 : 1 - Math.exp(-dt * 4);
-    introT += dt;
-    const ck = (RM || introT > 3) ? k : 1 - Math.exp(-dt * 1.5);
+    if (introGo) introT += dt;
+    const ck = (RM || introT > 3) ? k : (introGo ? 1 - Math.exp(-dt * 1.5) : 0);
 
     desired(view);
     curT.lerp(tmpT, ck);
@@ -1467,7 +1664,7 @@ function initScene() {
     if (blinkT > 0.55) {
       blinkT = 0; blink = !blink;
       if (!monitorS.state.active) { monitorS.state.blink = blink; monitorS.redraw(); }
-      if (!laptopS.state.active) { laptopS.state.blink = blink; laptopS.redraw(); }
+      laptopS.state.blink = blink; laptopS.redraw();
     }
 
     if (hover && missAt && now - missAt > 160) { hover = null; missAt = 0; }
@@ -1516,7 +1713,7 @@ function initScene() {
     });
 
     dust.visible = steam.visible = (view === 'home');
-    renderer.render(scene, camera);
+    renderer.render(scene, camera); bloomStep();
     requestAnimationFrame(frame);
   }
   { const o0 = offsets(); offX = o0[0]; offY = o0[1]; }
@@ -1526,16 +1723,34 @@ function initScene() {
 }
 
 /* ---------- start ---------- */
-try {
-  if (!window.THREE) throw new Error('three missing');
-  initScene();
-  sceneOK = true;
-} catch (e) {
-  app.classList.add('nogl');
-  document.body.style.overflow = 'auto';
-  $$('.sec').forEach(el => { el.hidden = false; });
+function start() {
+  const bar = $('#loader .lbar i');
+  const setBar = n => { if (bar) bar.style.width = n + '%'; };
+  try {
+    if (!window.THREE) throw new Error('three missing');
+    setBar(55);
+    initScene();
+    sceneOK = true;
+  } catch (e) {
+    app.classList.add('nogl');
+    document.body.style.overflow = 'auto';
+    $$('.sec').forEach(el => { el.hidden = false; });
+    markReady();
+    return;
+  }
+  setView(location.hash.slice(1) || 'home', true);
+  setBar(85);
+  const t0 = performance.now();
+  const fin = () => {
+    setTimeout(() => { setBar(100); setTimeout(markReady, 300); }, Math.max(0, 800 - (performance.now() - t0)));
+  };
+  const fonts = (document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
+  fonts.then(fin, fin);
+  setTimeout(markReady, 6000);
 }
-if (sceneOK) setView(location.hash.slice(1) || 'home', true);
+setBar0();
+function setBar0() { const bar = $('#loader .lbar i'); if (bar) bar.style.width = '25%'; }
+requestAnimationFrame(() => setTimeout(start, 30));
 })();
 </script>
 </body></html>
